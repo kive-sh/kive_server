@@ -1,0 +1,24 @@
+.PHONY: fix-secret-perms fix-certs-perms fix-data-perms
+
+PREFIX := [[bucket_id]]
+JOB := [[job_name]]
+KIVE_UID := 1000
+KIVE_GID := 1000
+BUILD_IMAGE_TAG := localhost/kive-server:1.0.0
+BUILD_IMAGE_FILE := Containerfile
+BUILD_IMAGE_NETWORK := host
+REQUIRE_FILES := \
+	certs/server.crt certs/server.key certs/ca-trust.crt \
+	kive.server.conf entrypoint.sh \
+	credstore/serve_token
+include quadlet.mk
+
+fix-secret-perms fix-certs-perms: require-files
+	@test -f certs/server.crt
+	@test -f certs/server.key
+
+fix-data-perms: fix-secret-perms fix-certs-perms
+	mkdir -p data
+	chown -R $(KIVE_UID):$(KIVE_GID) data
+
+start: fix-data-perms

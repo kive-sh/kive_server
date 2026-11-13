@@ -1,0 +1,85 @@
+{{- /* $M = RAM available to kive server (kive/job/<job>/memory MB). TLS required
+      for non-loopback listen. Token comes from env, not kive.server.conf. */ -}}
+{{- $memMB := int (get "kive/job/[[job_name]]" "memory" 0) -}}
+{{- $minMemMB := int (get "kive/job/[[job_name]]" "min_memory_mb" 0) -}}
+{{- $cpuMHz := int (get "kive/job/[[job_name]]" "cpu" 0) -}}
+{{- $cpuShares := max 2 (min 262144 $cpuMHz) -}}
+{{- $httpsPort := get "kive/bucket" "[[job_name]]_port_https" 0 -}}
+{{- $image := "localhost/kive-server:1.0.0" -}}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: [[bucket_id]]-[[job_name]]-pod
+  labels:
+    kive.bucket: "{{ .BucketID }}"
+    kive.job: "{{ .Job }}"
+    kive.allocation: "{{ .AllocationID }}"
+  annotations:
+    io.podman.annotations.init/[[bucket_id]]-[[job_name]]: "true"
+    io.podman.annotations.ulimit: "{{ if .Rootless }}nofile=65536:65536{{ else }}nofile=65536:65536,nproc=65536:65536{{ end }}"
+    io.podman.annotations.pids-limit/[[bucket_id]]-[[job_name]]: "4096"
+spec:
+  hostNetwork: true
+  hostname: "{{ .WorkerIP }}"
+  restartPolicy: Always
+  terminationGracePeriodSeconds: 60
+  containers:
+    - name: [[bucket_id]]-[[job_name]]
+      image: {{ $image }}
+      imagePullPolicy: Never
+      command:
+        - /bin/bash
+        - /usr/local/bin/kive-server-entrypoint.sh
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: {{ $memMB }}Mi
+        requests:
+          memory: {{ $minMemMB }}Mi
+          cpu: {{ $cpuShares }}m
+      ports:
+        - name: https
+          containerPort: {{ $httpsPort }}
+          protocol: TCP
+      volumeMounts:
+        - name: data
+          mountPath: /var/lib/kive
+        - name: tls
+          mountPath: /etc/kive/tls
+          readOnly: true
+        - name: server-conf
+          mountPath: /var/lib/kive/kive.server.conf
+          subPath: kive.server.conf
+          readOnly: true
+        - name: serve-token
+          mountPath: /etc/kive/serve_token
+          readOnly: true
+        - name: entrypoint
+          mountPath: /usr/local/bin/kive-server-entrypoint.sh
+          readOnly: true
+  volumes:
+    - name: data
+      hostPath:
+        path: {{ .JobPath }}/data
+        type: DirectoryOrCreate
+    - name: tls
+      hostPath:
+        path: {{ .JobPath }}/certs
+        type: Directory
+    - name: server-conf
+      hostPath:
+        path: {{ .JobPath }}
+        type: Directory
+    - name: serve-token
+      hostPath:
+        path: {{ .SecretDir }}/serve_token
+        type: File
+    - name: entrypoint
+      hostPath:
+        path: {{ .JobPath }}/entrypoint.sh
+        type: File
