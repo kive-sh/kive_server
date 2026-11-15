@@ -1,0 +1,18 @@
+# Paths excluded from public kit export (git and zip staging).
+# One pattern per line; # comments; blank lines ignored.
+# Shell glob semantics (same family as kive .public-export-ignore).
+
+kit.test.conf
+dist/
+
+# Local kit tests and fixtures
+dev/
+**/dev/
+
+# Go unit tests and hook test harness
+**/*_test.go
+hook_test_*/
+**/hook_test_*/
+
+# Accidental local paths
+**/.DS_Store

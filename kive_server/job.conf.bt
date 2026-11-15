@@ -1,0 +1,73 @@
+version("1.0.10")
+min_kive_version("0.12.1")
+description("Single-node kive server (HTTPS API + UI)")
+selectors("[[job_name]]")
+max_concurrent_starts(1)
+max_concurrent_restarts(1)
+min_allocations_count {
+  role("controller", [1])
+}
+resources {
+  memory { min("512 mb"); max("4096 mb"); };
+  cpu { min("600 mhz"); max("4800 mhz"); };
+  ports {
+    [[job_name]]_port_https { protocol("https"); };
+  };
+};
+certs {
+  server {
+    one(true);
+    subject { common_name("[[job_name]]"); };
+  };
+};
+health_check {
+  timeout_seconds(5);
+  wait { attempts(120); interval_seconds(2); };
+  liveness {
+    unit();
+  };
+  readiness {
+    http {
+      port("[[job_name]]_port_https");
+      scheme("https");
+      path("/");
+      expect_status(200);
+    };
+  };
+};
+connect {
+  ui {
+    title("Kive server");
+    role("primary");
+    port("[[job_name]]_port_https");
+    endpoint("each");
+    tls("verify-full");
+    token_secret("serve_token");
+    reachable("any");
+    snippets("_connect/ui.md");
+  };
+};
+kube {
+  description("Kive server");
+  start_sec(180);
+  stop_sec(40);
+  oom_score(200);
+  nofile(65536);
+  nproc(65536);
+  thp(true);
+  auto_update(true);
+};
+secrets {
+  serve_token { generate(24); };
+};
+files {
+  certs { uid(1000); gid(1000); recurse(true); mode("0755"); selinux("container_file_t"); };
+  server_key { path("certs/server.key"); uid(1000); gid(1000); mode("0600"); read(1000); };
+  server_crt { path("certs/server.crt"); uid(1000); gid(1000); mode("0644"); read(1000); };
+  ca { path("certs/ca-trust.crt"); uid(1000); gid(1000); mode("0644"); read(1000); };
+  data { uid(1000); gid(1000); recurse(true); mode("0755"); selinux("container_file_t"); };
+  token { path("run/serve_token"); uid(1000); gid(1000); mode("0400"); selinux("container_file_t"); read(1000); secret("serve_token"); memory(true); };
+  server_conf { path("kive.server.conf"); uid(1000); gid(1000); mode("0644"); selinux("container_file_t"); read(1000); };
+  entrypoint { path("entrypoint.sh"); uid(1000); gid(1000); mode("0755"); selinux("container_file_t"); read(1000); };
+  kube { path("kube.yml"); selinux("container_file_t"); };
+};
