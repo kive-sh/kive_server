@@ -4,13 +4,31 @@ Single-node **kive server** (HTTPS API + ops UI). One allocation, TLS on the hos
 
 **Version:** 1.0.0
 
-Image: `localhost/kive-server:1.0.0`, built by `make start` from `ghcr.io/kive-sh/kive:latest` (runs as uid/gid 1000).
-The deploy tag tracks kit `version()`; the base image tracks the published engine on ghcr.
-`latest` is not the deploy tag. The pod uses `imagePullPolicy: Never`, so a missing local image fails play instead of pulling.
+Image: `<image_registry>/kive-server:1.0.0` (runs as uid/gid 1000). `latest` is a convenience alias and is not the deploy tag. When `image_registry` is unset, kube.yml uses `ghcr.io/kive-sh`.
 
 ```bash
-podman build --network=host -t localhost/kive-server:1.0.0 -f kive_server/Containerfile kive_server
+podman pull ghcr.io/kive-sh/kive-server:1.0.0
 ```
+
+## Build and publish the image
+
+`_build/` is the image factory. The runtime image layers the kit entrypoint on `KIVE_SOURCE_IMAGE` (`ghcr.io/kive-sh/kive:latest`).
+
+```bash
+cd kive_server/_build
+make build IMAGE_REGISTRY=localhost
+```
+
+Publish after the immutable tag exists:
+
+```bash
+cd kive_server/_build
+make push \
+  IMAGE_REGISTRY=ghcr.io/kive-sh \
+  PLATFORMS=linux/amd64,linux/arm64
+```
+
+Set `image_registry` in `workspace/bucket.conf` to that namespace. Change the tag in `kube.yml.tpl.bt` only after the new image is pushed.
 
 ## Use as a template
 
@@ -57,7 +75,7 @@ When changing an optimization, update **this section** in the same change.
 | **TLS** | Required off loopback | Generated `certs/server`; listen `0.0.0.0` on `[[job_name]]_port_https` |
 | **Token** | Bearer for API/UI | `secrets.serve_token`; env `KIVE_SERVE_TOKEN` at start, never in conf |
 | **THP** | Avoid latency spikes | Quadlet `ExecStartPre` sets `never` |
-| **Image** | Published engine + kit entrypoint | `Containerfile` `FROM ghcr.io/kive-sh/kive:latest` → tag `localhost/kive-server:1.0.0` |
+| **Image** | Published engine + kit entrypoint | `ghcr.io/kive-sh/kive-server:1.0.0` (`KIVE_SOURCE_IMAGE` + entrypoint in `_build/`) |
 
 **Recommended reservation**
 
@@ -119,10 +137,10 @@ make test-kits KITS=kive_server
 
 | Symptom | Likely cause |
 |---------|----------------|
-| Readiness never passes | Image not built (`localhost/kive-server:1.0.0`), empty `serve_token`, or TLS files missing under `./certs` |
+| Readiness never passes | Image not pullable (`ghcr.io/kive-sh/kive-server:1.0.0`), empty `serve_token`, or TLS files missing under `./certs` |
 | `403` / auth errors | Wrong bearer token; rotate via redeploy after clearing flags only when intended |
 | Second allocation on deploy | Two workers labeled `kive_server`; keep one label |
-| `manifest unknown` on build | No ghcr tag for the pinned version yet — kit uses `ghcr.io/kive-sh/kive:latest`; rebuild after `kive deploy` |
-| Pull errors at play | `imagePullPolicy: Never` — run `make start` on the worker so the image exists locally |
+| `manifest unknown` on play | No ghcr tag for the pinned version yet — publish with `make push` in `_build/` or set `image_registry` to a registry that has `kive-server:1.0.0` |
+| Pull errors at play | Worker cannot reach the registry or lacks credentials for a private `image_registry` |
 
 No Compose `dev/` stack. No Prometheus scrape (observe profile allows that omission).

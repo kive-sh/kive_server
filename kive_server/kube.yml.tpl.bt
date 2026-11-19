@@ -5,7 +5,9 @@
 {{- $cpuMHz := int (get "kive/job/[[job_name]]" "cpu" 0) -}}
 {{- $cpuShares := max 2 (min 262144 $cpuMHz) -}}
 {{- $httpsPort := get "kive/bucket" "[[job_name]]_port_https" 0 -}}
-{{- $image := "localhost/kive-server:1.0.0" -}}
+{{- $imageRegistry := trim (getOptional "vars/bucket" "image_registry" 0) -}}
+{{- if eq $imageRegistry "" -}}{{- $imageRegistry = "ghcr.io/kive-sh" -}}{{- end -}}
+{{- $image := printf "%s/kive-server:1.0.0" $imageRegistry -}}
 apiVersion: v1
 kind: Pod
 metadata:
@@ -26,10 +28,7 @@ spec:
   containers:
     - name: [[bucket_id]]-[[job_name]]
       image: {{ $image }}
-      imagePullPolicy: Never
-      command:
-        - /bin/bash
-        - /usr/local/bin/kive-server-entrypoint.sh
+      imagePullPolicy: IfNotPresent
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
@@ -59,9 +58,6 @@ spec:
         - name: serve-token
           mountPath: /etc/kive/serve_token
           readOnly: true
-        - name: entrypoint
-          mountPath: /usr/local/bin/kive-server-entrypoint.sh
-          readOnly: true
   volumes:
     - name: data
       hostPath:
@@ -78,8 +74,4 @@ spec:
     - name: serve-token
       hostPath:
         path: {{ .SecretDir }}/serve_token
-        type: File
-    - name: entrypoint
-      hostPath:
-        path: {{ .JobPath }}/entrypoint.sh
         type: File

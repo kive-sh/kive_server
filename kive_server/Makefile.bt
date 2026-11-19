@@ -4,12 +4,9 @@ PREFIX := [[bucket_id]]
 JOB := [[job_name]]
 KIVE_UID := 1000
 KIVE_GID := 1000
-BUILD_IMAGE_TAG := localhost/kive-server:1.0.0
-BUILD_IMAGE_FILE := Containerfile
-BUILD_IMAGE_NETWORK := host
 REQUIRE_FILES := \
 	certs/server.crt certs/server.key certs/ca-trust.crt \
-	kive.server.conf entrypoint.sh \
+	kive.server.conf \
 	credstore/serve_token
 include quadlet.mk
 

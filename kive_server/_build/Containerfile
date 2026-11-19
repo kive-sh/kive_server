@@ -1,7 +1,6 @@
 # syntax=docker/dockerfile:1
 # Pinned kive engine image. Pod runs as uid 1000 on the worker.
 
-# Versioned ghcr tags ship with GitHub Releases; use latest until one is published.
 ARG KIVE_SOURCE_IMAGE=ghcr.io/kive-sh/kive:latest
 
 FROM ${KIVE_SOURCE_IMAGE}

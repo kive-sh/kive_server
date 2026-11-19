@@ -67,6 +67,5 @@ files {
   data { uid(1000); gid(1000); recurse(true); mode("0755"); selinux("container_file_t"); };
   token { path("run/serve_token"); uid(1000); gid(1000); mode("0400"); selinux("container_file_t"); read(1000); secret("serve_token"); memory(true); };
   server_conf { path("kive.server.conf"); uid(1000); gid(1000); mode("0644"); selinux("container_file_t"); read(1000); };
-  entrypoint { path("entrypoint.sh"); uid(1000); gid(1000); mode("0755"); selinux("container_file_t"); read(1000); };
   kube { path("kube.yml"); selinux("container_file_t"); };
 };
