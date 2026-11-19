@@ -36,13 +36,14 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      # GITHUB_TOKEN cannot pull ghcr.io/kive-sh/kive from this repo; use KIVE_TOKEN
+      # (read:packages on org/repo) so bake can FROM KIVE_SOURCE_IMAGE. Same secret as Kit.
       - name: Log in to GitHub Container Registry
-        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.KIVE_TOKEN }}
 
       - name: Print bake plan
         run: |
