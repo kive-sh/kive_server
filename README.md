@@ -2,7 +2,7 @@
 
 Single-node **kive server** (HTTPS API + ops UI). One allocation, TLS on the host port, bearer token from KV — not stored in `kive.server.conf`.
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 Image: `<image_registry>/kive:v0.11.0`, the published kive engine image. The kit ships no image of its own. When `image_registry` is unset, kube.yml uses `ghcr.io/kive-sh`. `latest` is not the deploy tag.
 
