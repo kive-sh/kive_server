@@ -6,7 +6,7 @@ KIVE_UID := 1000
 KIVE_GID := 1000
 REQUIRE_FILES := \
 	certs/server.crt certs/server.key certs/ca-trust.crt \
-	kive.server.conf \
+	kive.server.conf entrypoint.sh \
 	credstore/serve_token
 include quadlet.mk
 
