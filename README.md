@@ -14,6 +14,10 @@ podman pull ghcr.io/kive-sh/kive:v0.15.0
 
 To move to a new engine release, change the tag in `kube.yml.tpl.bt`. Set `image_registry` in `workspace/bucket.conf` to use a mirror.
 
+## Documentation
+
+- [kive_server/docs/overrides.md](kive_server/docs/overrides.md) — sizing and token (no WASM hooks)
+
 ## Use as a template
 
 `kive_server/` is the job. Copy it to `workspace/jobs/kive_server/`.
