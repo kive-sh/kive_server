@@ -2,14 +2,14 @@
 
 Single-node **kive server** (HTTPS API + ops UI). One allocation, TLS on the host port, bearer token from KV — not stored in `kive.server.conf`.
 
-**Version:** 1.0.1
+**Version:** 1.0.5
 
-Image: `<image_registry>/kive:v0.14.0`, the published kive engine image. The kit ships no image of its own. When `image_registry` is unset, kube.yml uses `ghcr.io/kive-sh`. `latest` is not the deploy tag.
+Image: `<image_registry>/kive:v0.15.0`, the published kive engine image. The kit ships no image of its own. When `image_registry` is unset, kube.yml uses `ghcr.io/kive-sh`. `latest` is not the deploy tag.
 
 The pod runs as uid/gid 1000 with `HOME=/var/lib/kive`. `entrypoint.sh` is mounted from the job folder and reads the bearer token before starting `kive server`.
 
 ```bash
-podman pull ghcr.io/kive-sh/kive:v0.14.0
+podman pull ghcr.io/kive-sh/kive:v0.15.0
 ```
 
 To move to a new engine release, change the tag in `kube.yml.tpl.bt`. Set `image_registry` in `workspace/bucket.conf` to use a mirror.
@@ -59,7 +59,7 @@ When changing an optimization, update **this section** in the same change.
 | **TLS** | Required off loopback | Generated `certs/server`; listen `0.0.0.0` on `[[job_name]]_port_https` |
 | **Token** | Bearer for API/UI | `secrets.serve_token`; env `KIVE_SERVE_TOKEN` at start, never in conf |
 | **THP** | Avoid latency spikes | Quadlet `ExecStartPre` sets `never` |
-| **Image** | Published engine, kit entrypoint mounted | `ghcr.io/kive-sh/kive:v0.14.0` + `./entrypoint.sh` → `/usr/local/bin/kive-server-entrypoint.sh` |
+| **Image** | Published engine, kit entrypoint mounted | `ghcr.io/kive-sh/kive:v0.15.0` + `./entrypoint.sh` → `/usr/local/bin/kive-server-entrypoint.sh` |
 
 **Recommended reservation**
 
@@ -121,10 +121,10 @@ make test-kits KITS=kive_server
 
 | Symptom | Likely cause |
 |---------|----------------|
-| Readiness never passes | Image not pullable (`ghcr.io/kive-sh/kive:v0.14.0`), empty `serve_token`, or TLS files missing under `./certs` |
+| Readiness never passes | Image not pullable (`ghcr.io/kive-sh/kive:v0.15.0`), empty `serve_token`, or TLS files missing under `./certs` |
 | `403` / auth errors | Wrong bearer token; rotate via redeploy after clearing flags only when intended |
 | Second allocation on deploy | Two workers labeled `kive_server`; keep one label |
-| `manifest unknown` on play | The pinned engine tag is not published, or `image_registry` points at a registry without `kive:v0.14.0` |
+| `manifest unknown` on play | The pinned engine tag is not published, or `image_registry` points at a registry without `kive:v0.15.0` |
 | Pull errors at play | Worker cannot reach the registry or lacks credentials for a private `image_registry` |
 
 No Compose `dev/` stack. No Prometheus scrape (observe profile allows that omission).
