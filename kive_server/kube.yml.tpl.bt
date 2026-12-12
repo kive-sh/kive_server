@@ -7,7 +7,7 @@
 {{- $httpsPort := get "kive/bucket" "[[job_name]]_port_https" 0 -}}
 {{- $imageRegistry := trim (getOptional "vars/bucket" "image_registry" 0) -}}
 {{- if eq $imageRegistry "" -}}{{- $imageRegistry = "ghcr.io/kive-sh" -}}{{- end -}}
-{{- $image := printf "%s/kive:v0.16.0" $imageRegistry -}}
+{{- $image := printf "%s/kive:v0.17.0" $imageRegistry -}}
 apiVersion: v1
 kind: Pod
 metadata:
