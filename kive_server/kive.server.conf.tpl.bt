@@ -1,0 +1,5 @@
+{{- $httpsPort := get "kive/bucket" "[[job_name]]_port_https" 0 -}}
+addr("0.0.0.0:{{ $httpsPort }}");
+tls_cert("/etc/kive/tls/server.crt");
+tls_key("/etc/kive/tls/server.key");
+mcp_actions(false);
